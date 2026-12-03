@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "lastUpdated": "2026-11-24",
+  "categories": [
+    {
+      "id": "menu",
+      "name": "Menú",
+      "description": "Platos preparados para disfrutar sin prisa",
+      "number": "12"
+    },
+    {
+      "id": "bebidas",
+      "name": "Bebidas",
+      "description": "Bebidas para acompañar cada antojo",
+      "number": "13"
+    }
+  ],
+  "overrides": [
+    {
+      "id": "tacos-birria",
+      "name": "Tacos de Birria",
+      "longName": "Tacos de Birria",
+      "price": 6900,
+      "description": "4 tortillas bañadas en la salsa de birria, rellenas de carne de birria y queso fundido",
+      "tags": [
+        "Popular"
+      ]
+    },
+    {
+      "id": "tacos-gobernador",
+      "name": "Tacos Gobernador (Camarón)",
+      "longName": "Tacos Gobernador de camarón",
+      "description": "3 tortillas rellenas de camarones, con tiras de cebolla y chile dulce, en salsa de la casa",
+      "tags": [
+        "Contiene mariscos 🦐"
+      ]
+    },
+    {
+      "id": "mega-nachos",
+      "name": "Mega Nacho",
+      "longName": "Mega Nacho",
+      "description": "Piquitos bañados en su proteína favorita, acompañados de pico de gallo, queso amarillo, aguacate y salsas de la casa"
+    },
+    {
+      "id": "medio-nacho",
+      "name": "Medio Nacho",
+      "description": "Pico de gallo, queso amarillo, aguacate y salsas de la casa",
+      "tags": []
+    },
+    {
+      "id": "cazuela-queso",
+      "name": "Cazuela de Queso",
+      "price": 4700,
+      "description": "Hecho como en casa y con un único sabor, el nuestro"
+    },
+    {
+      "id": "guacamole",
+      "name": "Guacamole",
+      "price": 4800,
+      "description": "Para quienes aman comer bien"
+    },
+    {
+      "id": "keto-tacos",
+      "name": "Keto Tacos",
+      "longName": "Keto Tacos",
+      "price": 8350,
+      "description": "Para quienes aman comer bien"
+    },
+    {
+      "id": "keto-burrito",
+      "name": "Keto Burritos",
+      "longName": "Keto Burritos",
+      "price": 8350,
+      "description": "Perfecto para matar el hambre con estilo"
+    },
+    {
+      "id": "ejecutivo-premium",
+      "name": "Premium",
+      "longName": "Ejecutivo Premium",
+      "price": 5450,
+      "description": "Bañados en salsa BBQ, acompañados de canasta de patacón con frijoles molidos, ensalada y plátano maduro"
+    },
+    {
+      "id": "pollo-monterrey",
+      "name": "Pollo Monterrey",
+      "description": "Deliciosa pechuga de pollo, bañada con queso derretido y tomate asado Acompañada con ensalada y papas fritas"
+    },
+    {
+      "id": "infantil-nuggets",
+      "name": "Nuggets y Papas",
+      "longName": "Nuggets y Papas (menú infantil)",
+      "description": "Bocadillos empanizados de pollo, fritos y servidos con diferentes salsas"
+    },
+    {
+      "id": "infantil-quesadilla",
+      "name": "Mini Quesadilla",
+      "longName": "Mini Quesadilla (menú infantil)",
+      "price": 4100,
+      "description": "Sabores que conquistan desde el primer bocado"
+    },
+    {
+      "id": "infantil-papas",
+      "name": "Papas Güeras",
+      "longName": "Papas Güeras (menú infantil)",
+      "price": 4960,
+      "description": "Papas francesas con queso amarillo y tocino"
+    },
+    {
+      "id": "carnitas",
+      "name": "Carnitas",
+      "category": "menu",
+      "description": "Una delicia de carnitas recién preparadas, servidas sobre queso mozzarella Acompañadas con tortillas, frijoles molidos, pico de gallo y guacamole"
+    },
+    {
+      "id": "patacones-rancheros",
+      "name": "Patacones Rancheros",
+      "category": "menu",
+      "description": "Una delicia recién preparada en tu puerta"
+    }
+  ],
+  "items": [
+    {
+      "id": "sopa-pequena",
+      "category": "sopas",
+      "name": "Sopa Pequeña",
+      "price": 5450,
+      "description": "Perfecto para cualquier momento del día"
+    },
+    {
+      "id": "tacos",
+      "category": "tacos",
+      "name": "Tacos",
+      "price": 5900,
+      "description": "Tortillas de maíz rellenas de carne de cerdo marinada, acompañadas de piña, cilantro, cebolla y limón"
+    },
+    {
+      "id": "churrascon-deluxe",
+      "category": "ejecutivos",
+      "name": "Churrascon Deluxe",
+      "price": 7200,
+      "description": "Incluye ensalada de lechuga con tomate, cebolla, arroz y papas a la francesa"
+    },
+    {
+      "id": "limonada-hierbabuena",
+      "category": "bebidas",
+      "name": "Limonada con hierbabuena",
+      "price": 1800,
+      "description": "Refrescante mezcla de limón y hierbabuena, ideal para calmar la sed"
+    },
+    {
+      "id": "fresco-pina",
+      "category": "bebidas",
+      "name": "Fresco Piña",
+      "price": 2200,
+      "description": "Delicioso fresco 100% natural"
+    },
+    {
+      "id": "fresco-fresa",
+      "category": "bebidas",
+      "name": "Fresco de fresa",
+      "price": 2200,
+      "description": "100% natural"
+    },
+    {
+      "id": "coca-cola",
+      "category": "bebidas",
+      "name": "Coca Cola",
+      "price": 1700,
+      "description": ""
+    }
+  ]
+}

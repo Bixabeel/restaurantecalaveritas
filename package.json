@@ -1,0 +1,16 @@
+{
+  "name": "calaveritas-edge-site",
+  "private": true,
+  "type": "module",
+  "version": "3.0.0",
+  "description": "Sitio de Calaveritas con Cloudflare Workers, catálogo sincronizado, Durable Objects y R2",
+  "scripts": {
+    "dev": "wrangler dev --var ENVIRONMENT:development",
+    "check": "node scripts/check-project.mjs",
+    "test": "node scripts/test-worker.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.59.3"
+  }
+}

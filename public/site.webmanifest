@@ -1,0 +1,15 @@
+{
+  "name": "Calaveritas · Cocina mexicana en Barrio Escalante",
+  "short_name": "Calaveritas",
+  "description": "Carta, pedidos por WhatsApp y horario de Calaveritas, Barrio Escalante, San José.",
+  "lang": "es-CR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#191021",
+  "background_color": "#191021",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

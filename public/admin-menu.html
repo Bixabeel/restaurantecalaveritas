@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es-CR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#191021">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Administrar la carta | Calaveritas</title>
+<meta name="description" content="Herramienta privada para administrar la carta de Calaveritas">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body class="admin-page">
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="admin-header">
+  <div class="wrap admin-header__in">
+    <a class="admin-brand" href="/" aria-label="Calaveritas, inicio">
+      <img src="/assets/img/marca/calavera-96.webp" alt="" width="54" height="70">
+      <span><strong>Calaveritas</strong><small>Administración privada de la carta</small></span>
+    </a>
+    <a class="btn btn--ghost btn--sm" href="/carta">Ver carta pública</a>
+  </div>
+</header>
+<main class="admin-main" id="main">
+<div class="wrap">
+  <header class="admin-intro">
+    <p class="eyebrow"><b>Panel privado · Catálogo central</b></p>
+    <h1 class="h2">Administrar <em>la carta</em></h1>
+    <p class="lead">Los cambios se sincronizan con el sitio al guardarlos. Puede administrar precios, variantes, descripciones, categorías y disponibilidad sin volver a publicar la página.</p>
+  </header>
+
+  <section class="admin-warning" aria-labelledby="access-title">
+    <h2 id="access-title">Acceso y control de cambios</h2>
+    <p>Este panel requiere una sesión autorizada de Cloudflare Access. El catálogo central usa control de versiones para evitar que dos personas sobrescriban cambios recientes. Cada guardado genera una nueva revisión y un respaldo en R2.</p>
+    <p><strong>No introduzca datos de clientes ni información de pagos.</strong> Este panel administra únicamente los datos públicos de la carta.</p>
+  </section>
+
+  <div class="admin-statusbar" role="status" aria-live="polite">
+    <span id="connection-state">Conectando con el catálogo central…</span>
+    <span id="revision-state">Revisión: —</span>
+    <span id="updated-state">Última actualización: —</span>
+  </div>
+
+  <div class="admin-grid">
+    <section class="admin-panel" aria-labelledby="edit-title">
+      <div class="admin-panel__head">
+        <p class="eyebrow"><b>01 · Productos existentes</b></p>
+        <h2 id="edit-title">Editar la carta</h2>
+        <p>Seleccione un producto publicado o un producto adicional para cambiar sus datos.</p>
+      </div>
+      <form id="edit-form" class="admin-form">
+        <div class="admin-field">
+          <label for="product-picker">Producto</label>
+          <select id="product-picker" required disabled><option value="">Cargando carta…</option></select>
+        </div>
+        <div class="admin-field">
+          <label for="edit-name">Nombre visible <i>*</i></label>
+          <input id="edit-name" maxlength="70" required type="text" autocomplete="off">
+        </div>
+        <div class="admin-field">
+          <label for="edit-long-name">Nombre para el pedido <span>(opcional)</span></label>
+          <input id="edit-long-name" maxlength="100" type="text" autocomplete="off">
+        </div>
+        <div class="admin-field" id="single-price-wrap">
+          <label for="edit-price">Precio en colones <i>*</i></label>
+          <input id="edit-price" inputmode="numeric" min="1" max="10000000" step="1" type="number">
+        </div>
+        <div class="admin-field" id="variant-price-wrap" hidden>
+          <label>Precios por presentación <i>*</i></label>
+          <div id="variant-prices" class="admin-variant-prices"></div>
+          <small>Se conservan los identificadores de cada presentación. Modifique únicamente los precios que cambian.</small>
+        </div>
+        <div class="admin-form__row">
+          <div class="admin-field">
+            <label for="edit-category">Categoría <i>*</i></label>
+            <select id="edit-category" required></select>
+          </div>
+          <div class="admin-field">
+            <label for="edit-tags">Etiquetas <span>(separadas por coma)</span></label>
+            <input id="edit-tags" maxlength="200" placeholder="Popular, Nuevo" type="text">
+          </div>
+        </div>
+        <div class="admin-field">
+          <label for="edit-description">Descripción</label>
+          <textarea id="edit-description" maxlength="500" rows="4"></textarea>
+        </div>
+        <div class="admin-field">
+          <label for="edit-proteins">Proteínas / opciones obligatorias <span>(separadas por coma)</span></label>
+          <input id="edit-proteins" maxlength="500" placeholder="Pastor, Pollo, Veggie" type="text">
+        </div>
+        <label class="admin-check"><input id="edit-spicy" type="checkbox"><span>Este producto permite seleccionar nivel de picante</span></label>
+        <label class="admin-check"><input id="edit-active" type="checkbox" checked><span>Disponible en la carta pública</span></label>
+        <div class="admin-actions">
+          <button class="btn btn--sol" id="save-product" type="submit" disabled>Guardar cambios del producto</button>
+          <button class="btn btn--ghost-d" id="reset-edit" type="button" disabled>Descartar cambios</button>
+        </div>
+        <p class="admin-status" id="edit-status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="admin-panel" aria-labelledby="add-title">
+      <div class="admin-panel__head">
+        <p class="eyebrow"><b>02 · Nuevo producto</b></p>
+        <h2 id="add-title">Agregar a la carta</h2>
+        <p>Los productos nuevos se crean como opciones simples. Las presentaciones complejas se pueden editar en los productos ya configurados.</p>
+      </div>
+      <form id="new-form" class="admin-form">
+        <div class="admin-field">
+          <label for="new-name">Nombre del plato o bebida <i>*</i></label>
+          <input id="new-name" maxlength="70" required placeholder="Ej. Enchiladas verdes" type="text">
+        </div>
+        <div class="admin-field">
+          <label for="new-price">Precio en colones <i>*</i></label>
+          <input id="new-price" inputmode="numeric" max="10000000" min="1" required step="1" placeholder="6900" type="number">
+        </div>
+        <div class="admin-field">
+          <label for="new-category">Categoría <i>*</i></label>
+          <select id="new-category" required></select>
+        </div>
+        <div class="admin-field">
+          <label for="new-description">Descripción <span>(opcional)</span></label>
+          <textarea id="new-description" maxlength="500" rows="4" placeholder="Ingredientes o acompañamientos"></textarea>
+        </div>
+        <div class="admin-field">
+          <label for="new-proteins">Opciones obligatorias <span>(separadas por coma, opcional)</span></label>
+          <input id="new-proteins" maxlength="500" placeholder="Pastor, Pollo, Veggie" type="text">
+        </div>
+        <div class="admin-field">
+          <label for="new-tag">Etiqueta <span>(opcional)</span></label>
+          <input id="new-tag" maxlength="40" placeholder="Nuevo, Popular" type="text">
+        </div>
+        <label class="admin-check"><input id="new-spicy" type="checkbox"><span>Permite seleccionar nivel de picante</span></label>
+        <button class="btn btn--sol btn--full" type="submit" id="add-product" disabled>Agregar producto al catálogo</button>
+        <p class="admin-status" id="new-status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+
+  <section class="admin-panel admin-catalog-panel" aria-labelledby="catalog-title">
+    <div class="admin-panel__head">
+      <p class="eyebrow"><b>03 · Catálogo completo</b></p>
+      <h2 id="catalog-title">Productos publicados y adicionales</h2>
+      <p>Busque un producto para editarlo. Los productos no disponibles se ocultan de la carta sin borrar su configuración.</p>
+    </div>
+    <div class="admin-tools__actions">
+      <div class="admin-field admin-search-field"><label for="catalog-filter">Buscar</label><input id="catalog-filter" type="search" placeholder="Nombre o categoría"></div>
+      <button class="btn btn--ghost-d" id="reload-catalog" type="button">Recargar desde el servidor</button>
+      <button class="btn btn--ghost-d" id="export-catalog" type="button">Descargar respaldo JSON</button>
+      <label class="btn btn--ghost-d admin-file-btn" for="import-catalog">Importar respaldo</label>
+      <input type="file" id="import-catalog" accept="application/json,.json" hidden>
+    </div>
+    <div class="admin-product-list admin-product-list--all" id="catalog-list"></div>
+    <p class="admin-empty" id="catalog-empty" hidden>No hay productos que coincidan con la búsqueda</p>
+    <p class="admin-status" id="catalog-status" aria-live="polite"></p>
+  </section>
+
+  <section class="admin-publish" aria-labelledby="publish-title">
+    <h2 id="publish-title">Cómo se sincronizan los cambios</h2>
+    <ol>
+      <li>El panel carga el catálogo central y su número de revisión.</li>
+      <li>Al guardar, el servidor valida los datos y compara la revisión recibida con la versión vigente.</li>
+      <li>Si otra persona guardó antes, el servidor rechaza la versión antigua y evita sobrescribir cambios.</li>
+      <li>El Durable Object conserva la versión vigente con almacenamiento transaccional; R2 recibe una copia histórica.</li>
+      <li>La carta pública consulta el catálogo actualizado sin necesitar un nuevo despliegue.</li>
+    </ol>
+    <p>El catálogo estático incluido en <code>assets/data/menu-extra.json</code> permanece como respaldo de lectura si la API no responde. Los cambios administrativos siempre requieren que el servidor central esté disponible.</p>
+  </section>
+</div>
+</main>
+<footer class="admin-footer"><div class="wrap"><span>Calaveritas · Administración privada del catálogo</span><a href="/carta">Regresar a la carta</a></div></footer>
+<script defer src="/assets/js/menu-admin.js"></script>
+</body>
+</html>

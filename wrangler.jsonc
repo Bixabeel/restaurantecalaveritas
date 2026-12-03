@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "calaveritas-restaurante",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": false,
+  "route": {
+    "pattern": "restaurantecalaveritas.abundia.io/*",
+    "zone_name": "abundia.io"
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": [
+      "/api/*",
+      "/admin-menu*"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CATALOG_STORE",
+        "class_name": "CatalogStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CatalogStore"]
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "CATALOG_ARCHIVE",
+      "bucket_name": "calaveritas-catalog-archive"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ACCESS_TEAM_DOMAIN": "REEMPLAZAR_CON_TU_EQUIPO_CLOUDFLARE",
+    "ACCESS_AUD": "REEMPLAZAR_CON_AUD_TAG_DE_ACCESS",
+    "ADMIN_EMAILS": "REEMPLAZAR_CON_EL_CORREO_AUTORIZADO"
+  }
+}

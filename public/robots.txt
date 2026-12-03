@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-menu
+Disallow: /admin-menu.html
+Disallow: /api/admin/
+
+Sitemap: https://restaurantecalaveritas.abundia.io/sitemap.xml
