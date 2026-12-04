@@ -74,7 +74,7 @@ npm test
 npm run dev
 ```
 
-Abra `http://localhost:8787/`, revise la carta y entre a `http://localhost:8787/admin-menu`. El comando `npm run dev` fuerza el entorno de desarrollo y por eso desactiva la verificación de Access únicamente dentro del preview local. No publique nunca una variable `ENVIRONMENT=development`.
+Abra `http://localhost:8787/`, revise la carta y entre a `http://localhost:8787/admin-menu`. El comando `npm run dev` fuerza el entorno de desarrollo y por eso permite el acceso directo al panel únicamente dentro del preview local. No publique nunca una variable `ENVIRONMENT=development`.
 
 Cambie un precio de prueba, guarde y vuelva a cargar la carta. En el modo local, Durable Objects y R2 son emulados/locales; esta prueba valida el flujo, no el bucket ni la base de datos de producción.
 
