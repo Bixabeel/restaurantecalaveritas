@@ -37,48 +37,34 @@ El nombre debe coincidir exactamente con `bucket_name` de `wrangler.jsonc`. Mant
 
 Los snapshots se escriben bajo `revisions/` con un prefijo numérico de ocho dígitos, por ejemplo `revisions/00000001-...json`. No son archivos de clientes; solo contienen el catálogo comercial.
 
-## 3. Configurar Cloudflare Access
+## 3. Configurar los secretos de autenticación administrativa
 
-El panel y la API de escritura deben quedar protegidos por la misma aplicación/política de Access. La aplicación debe cubrir dos destinos:
+El panel usa autenticación propia del Worker. No requiere Cloudflare Access, Zero Trust ni un plan pago.
 
-```text
-https://restaurantecalaveritas.abundia.io/admin-menu*
-https://restaurantecalaveritas.abundia.io/api/admin/*
+En Cloudflare Dashboard:
+
+1. Abra **Workers y Pages** → `restaurantecalaveritas`.
+2. Entre en **Settings** → **Variables and Secrets**.
+3. En **Secrets**, agregue `ADMIN_PASSWORD`.
+   - Use una contraseña aleatoria de al menos 32 caracteres (preferiblemente 40–64).
+   - No reutilice una contraseña de correo, Cloudflare u otro servicio.
+4. Agregue otro secreto llamado `SESSION_SECRET`.
+   - Debe ser un valor aleatorio distinto, de al menos 32 caracteres.
+   - Puede generarlo localmente con PowerShell 7, sin compartirlo:
+
+```powershell
+$bytes = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+$secret = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+$secret
 ```
 
-`/admin-menu*` cubre `/admin-menu`, `/admin-menu.html` y rutas que empiecen con ese prefijo. `/api/admin/*` protege la lectura y escritura administrativas. **No proteja `/api/catalog`**: es el endpoint público que necesita la carta.
+5. Guarde ambos como **Secret**, no como texto visible (`Plaintext` / `Variable`).
+6. No pegue estos valores en GitHub, archivos del proyecto, capturas, correo ni este chat.
 
-Pasos recomendados:
+El Worker exige que ambos secretos tengan entre 32 y 256 bytes. La sesión dura 8 horas y se almacena en una cookie `HttpOnly`, `Secure` y `SameSite=Strict`. El login limita a cinco intentos por IP en una ventana de 15 minutos. El límite se almacena en el Durable Object existente; no se crea otro namespace ni un servicio de pago.
 
-1. Dashboard → Zero Trust → Access → Applications → Add application → Self-hosted.
-2. Agregue las dos rutas anteriores como destinos de la misma aplicación. La API de Cloudflare Access admite múltiples `destinations` para una aplicación; si el asistente de dashboard no permite agregar el segundo destino en esa app, use la gestión de aplicaciones de Access API o la funcionalidad equivalente del dashboard para tener ambos bajo la misma aplicación y el mismo AUD.
-3. Cree una política **Allow** que incluya únicamente el correo autorizado de la persona administradora. No use “Everyone”.
-4. La aplicación debe permanecer en denegación por defecto para cualquier identidad que no coincida con la política Allow.
-5. Habilite un proveedor de identidad (por ejemplo, One-time PIN al correo o Google) y complete la prueba con una cuenta autorizada y otra no autorizada.
-6. En la configuración de esa aplicación, copie el **Application Audience (AUD) Tag**.
-7. Copie el subdominio del equipo, por ejemplo `mi-equipo` de `https://mi-equipo.cloudflareaccess.com`.
-
-La misma aplicación es importante porque el Worker valida un `ACCESS_AUD`. No cree una segunda app con otro AUD salvo que primero adapte y pruebe el Worker para aceptar esa segunda audiencia.
-
-## 4. Configurar valores en `wrangler.jsonc`
-
-Edite la sección `vars`:
-
-```jsonc
-"vars": {
-  "ENVIRONMENT": "production",
-  "ACCESS_TEAM_DOMAIN": "mi-equipo",
-  "ACCESS_AUD": "AUD_TAG_REAL_DE_LA_APP",
-  "ADMIN_EMAILS": "correo-autorizado@dominio.com"
-}
-```
-
-- `ACCESS_TEAM_DOMAIN`: nombre del equipo de Cloudflare, sin `https://` ni ruta; se admite también el hostname completo `mi-equipo.cloudflareaccess.com`.
-- `ACCESS_AUD`: Audience Tag copiado de la aplicación Access.
-- `ADMIN_EMAILS`: correo exacto del administrador. Para varios, separar por coma.
-- No deje `REEMPLAZAR...` ni valores de ejemplo. La aplicación falla cerrada hasta que se configuren.
-
-Estos valores no son contraseñas, pero se recomienda mantener control de cambios del archivo. No agregue claves privadas ni tokens en el repositorio/ZIP.
+**Importante:** si se cambia `ADMIN_PASSWORD` o `SESSION_SECRET`, las sesiones actuales dejarán de ser válidas. Si pierde la contraseña, cree una nueva desde Secrets en Cloudflare.
 
 ## 5. Probar el proyecto local
 
@@ -94,7 +80,7 @@ Cambie un precio de prueba, guarde y vuelva a cargar la carta. En el modo local,
 
 ## 6. Despliegue
 
-Después de completar R2, Access y variables:
+Después de completar R2, secretos de autenticación:
 
 ```powershell
 npm run check
@@ -115,10 +101,10 @@ Una vez activado, pruebe inmediatamente:
 | `/` | Página de inicio HTTP 200 |
 | `/carta` | Carta HTTP 200 y consulta a `/api/catalog` |
 | `/api/catalog` | JSON con `catalog` y `revision`; `Cache-Control: no-store` |
-| `/admin-menu` sin sesión | Redirección/login de Access; no debe mostrar el panel |
-| `/admin-menu` con sesión permitida | Panel conectado y revisión visible |
-| `/api/admin/catalog` sin JWT | HTTP 403 del Worker/Access |
-| `/api/admin/catalog` con sesión autorizada | JSON del catálogo |
+| `/admin-menu` sin sesión | Formulario de inicio de sesión; no muestra herramientas administrativas |
+| `/admin-menu` con sesión válida | Panel conectado y revisión visible |
+| `/api/admin/catalog` sin cookie válida | HTTP 401 del Worker |
+| `/api/admin/catalog` con cookie válida | JSON del catálogo |
 | `/robots.txt` | Sitemap en dominio canónico y exclusión de admin |
 | `/sitemap.xml` | Ocho páginas públicas, sin `.html` ni panel |
 | `/ubicacion` | Google Maps y Waze abren el sitio correcto |
