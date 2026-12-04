@@ -12,12 +12,6 @@ const BASE_CATEGORIES = new Set([
   'especialidades', 'sopas', 'gustitos', 'keto', 'infantil', 'menu', 'bebidas'
 ]);
 
-let jwksCache = null;
-let jwksCacheTeam = '';
-let jwksExpiresAt = 0;
-let jwksPending = null;
-let jwksPendingTeam = '';
-
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -200,32 +194,6 @@ function b64urlToBytes(segment) {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
-}
-
-function decodeJwtPart(segment) {
-  const bytes = b64urlToBytes(segment);
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-async function accessJwks(team) {
-  const now = Date.now();
-  if (jwksCache && jwksCacheTeam === team && now < jwksExpiresAt) return jwksCache;
-  if (jwksPending && jwksPendingTeam === team) return jwksPending;
-  jwksPendingTeam = team;
-  jwksPending = (async () => {
-    const endpoint = `https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`;
-    const response = await fetch(endpoint, { headers: { accept: 'application/json' } });
-    if (!response.ok) throw new Error('No se pudieron consultar las claves públicas de Cloudflare Access');
-    const data = await response.json();
-    if (!Array.isArray(data.keys) || !data.keys.length) throw new Error('El documento JWKS de Access no contiene claves');
-    jwksCache = data.keys;
-    jwksCacheTeam = team;
-    jwksExpiresAt = Date.now() + 6 * 60 * 60 * 1000;
-    return jwksCache;
-  })();
-  const pending = jwksPending;
-  try { return await pending; }
-  finally { if (jwksPending === pending) { jwksPending = null; jwksPendingTeam = ''; } }
 }
 
 function bytesToB64url(bytes) {
