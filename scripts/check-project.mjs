@@ -136,7 +136,9 @@ else {
 }
 
 const worker = read(path.join(root, 'src/index.js'));
-if (!worker.includes('cf-access-jwt-assertion') || !worker.includes('crypto.subtle.verify')) fail('El Worker no valida criptográficamente el JWT de Cloudflare Access');
+if (!worker.includes('verifyAdminSession') || !worker.includes('crypto.subtle.verify') || !worker.includes('SameSite=Strict')) fail('El Worker no valida sesiones administrativas firmadas y seguras');
+if (!worker.includes('/api/admin/login') || !worker.includes('/api/admin/logout') || !worker.includes('/auth/attempt')) fail('El Worker no incluye login, logout y límite de intentos');
+if (worker.includes('cf-access-jwt-assertion') || worker.includes('ACCESS_AUD')) fail('El Worker conserva dependencias de Cloudflare Access');
 if (!worker.includes('If-Match') && !worker.includes("get('if-match')")) fail('No se encontró control de concurrencia If-Match');
 if (!worker.includes('ctx.storage.transaction')) fail('El Durable Object no usa transacciones de almacenamiento');
 if (!worker.includes('CATALOG_ARCHIVE.put')) fail('No se encontró almacenamiento de snapshots R2');
