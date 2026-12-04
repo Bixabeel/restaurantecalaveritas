@@ -50,17 +50,22 @@ En Cloudflare Dashboard:
    - No reutilice una contraseña de correo, Cloudflare u otro servicio.
 4. Agregue otro secreto llamado `SESSION_SECRET`.
    - Debe ser un valor aleatorio distinto, de al menos 32 caracteres.
-   - Puede generarlo localmente con PowerShell 7, sin compartirlo:
+5. Puede generar los dos valores aleatorios localmente con PowerShell 7. Ejecute este bloque y conserve los resultados en un gestor de contraseñas:
 
 ```powershell
-$bytes = New-Object byte[] 48
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-$secret = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
-$secret
+function New-RandomSecret {
+  $bytes = New-Object byte[] 48
+  [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+  [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+}
+$adminPassword = New-RandomSecret
+$sessionSecret = New-RandomSecret
+"ADMIN_PASSWORD: $adminPassword"
+"SESSION_SECRET: $sessionSecret"
 ```
 
-5. Guarde ambos como **Secret**, no como texto visible (`Plaintext` / `Variable`).
-6. No pegue estos valores en GitHub, archivos del proyecto, capturas, correo ni este chat.
+6. Pegue cada valor en su secreto correspondiente y guárdelos como **Secret**, no como texto visible (`Plaintext` / `Variable`).
+7. No pegue estos valores en GitHub, archivos del proyecto, capturas, correo ni este chat.
 
 El Worker exige que ambos secretos tengan entre 32 y 256 bytes. La sesión dura 8 horas y se almacena en una cookie `HttpOnly`, `Secure` y `SameSite=Strict`. El login limita a cinco intentos por IP en una ventana de 15 minutos. El límite se almacena en el Durable Object existente; no se crea otro namespace ni un servicio de pago.
 
