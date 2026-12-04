@@ -501,18 +501,88 @@
     });
   }
 
-  function init() {
+  async function startAdminWorkspace() {
     attachEvents();
     setBusy(true);
-    Promise.all([readBaseCatalog()]).then(function () {
+    try {
+      await readBaseCatalog();
       fillCategorySelect(els.editCategory);
       fillCategorySelect(els.newCategory);
-      return loadCatalog(true);
-    }).catch(function (error) {
+      await loadCatalog(true);
+    } catch (error) {
       setBusy(false);
       els.connection.textContent = 'Error al iniciar';
       announce(els.catalogStatus, error.message || 'No se pudo preparar la herramienta de administración.', true);
+    }
+  }
+
+  async function checkAdminSession() {
+    var response = await fetch('/api/admin/session', { cache: 'no-store', credentials: 'same-origin' });
+    var result = await response.json().catch(function () { return {}; });
+    return response.ok && result.authenticated === true;
+  }
+
+  function showAdminWorkspace(authenticated) {
+    $('#admin-login').hidden = authenticated;
+    $('#admin-work').hidden = !authenticated;
+    $('#admin-logout').hidden = !authenticated;
+    if (authenticated) startAdminWorkspace();
+    else {
+      var password = $('#admin-password');
+      if (password) { password.value = ''; password.focus(); }
+    }
+  }
+
+  function attachLogin() {
+    var form = $('#admin-login-form');
+    var password = $('#admin-password');
+    var status = $('#admin-login-status');
+    var submit = $('#admin-login-submit');
+    var logout = $('#admin-logout');
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      status.textContent = 'Verificando acceso…';
+      status.classList.remove('is-error');
+      try {
+        var response = await fetch('/api/admin/login', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ password: password.value })
+        });
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok || result.authenticated !== true) throw new Error(result.error || 'No fue posible iniciar sesión.');
+        password.value = '';
+        showAdminWorkspace(true);
+      } catch (error) {
+        status.textContent = error.message;
+        status.classList.add('is-error');
+        password.focus();
+      } finally { submit.disabled = false; }
     });
+    logout.addEventListener('click', async function () {
+      logout.disabled = true;
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin',
+          headers: { 'Accept': 'application/json' }
+        });
+      } finally {
+        logout.disabled = false;
+        showAdminWorkspace(false);
+        status.textContent = 'Sesión cerrada.';
+      }
+    });
+  }
+
+  async function init() {
+    attachLogin();
+    try { showAdminWorkspace(await checkAdminSession()); }
+    catch (error) {
+      showAdminWorkspace(false);
+      announce($('#admin-login-status'), 'No se pudo comprobar la sesión. Recargue la página.', true);
+    }
   }
 
   init();
