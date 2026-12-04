@@ -3,7 +3,7 @@
 ## Entrar al panel
 
 1. Abra `https://restaurantecalaveritas.abundia.io/admin-menu`.
-2. Inicie sesión en Cloudflare Access con el correo autorizado.
+2. Abra `/admin-menu` e ingrese la contraseña administrativa configurada como secreto `ADMIN_PASSWORD` en Cloudflare. La sesión se mantiene durante ocho horas.
 3. Confirme el texto `Conectado · sincronización activa` y el número de revisión.
 
 El panel no está enlazado desde la navegación pública. No comparta el enlace con clientes ni permita acceso de correos no autorizados.
