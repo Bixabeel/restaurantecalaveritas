@@ -289,7 +289,7 @@
     } catch (error) {
       setBusy(false);
       els.connection.textContent = 'Sin conexión con el catálogo';
-      announce(els.catalogStatus, error.message + '. Revise la sesión de Cloudflare Access y la configuración del Worker.', true);
+      announce(els.catalogStatus, error.message + '. Inicie sesión y revise la configuración de secretos del Worker.', true);
       return false;
     }
   }
