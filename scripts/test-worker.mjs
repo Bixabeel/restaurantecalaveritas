@@ -92,15 +92,51 @@ assert(adminPage.headers.get('cache-control')?.includes('no-store'), 'El panel n
 const adminHtmlPath = await worker.fetch(new Request('http://localhost/admin-menu.html'), env);
 assert(adminHtmlPath.status === 200, 'La ruta con extensión HTML también pasa por la protección del Worker');
 
-const prodEnv = { ...env, ENVIRONMENT: 'production' };
+const prodEnv = { ...env, ENVIRONMENT: 'production', ADMIN_PASSWORD: 'test-admin-password-with-at-least-32-characters', SESSION_SECRET: 'test-session-secret-with-at-least-32-characters' };
 const prodAdmin = await worker.fetch(new Request('https://restaurantecalaveritas.abundia.io/admin-menu'), prodEnv);
-assert(prodAdmin.status === 403, 'La ruta del panel falla cerrada en producción sin Access configurado');
+assert(prodAdmin.status === 200, 'La ruta del panel muestra únicamente el formulario de inicio de sesión en producción');
 const prodAdminHtml = await worker.fetch(new Request('https://restaurantecalaveritas.abundia.io/admin-menu.html'), prodEnv);
-assert(prodAdminHtml.status === 403, 'La ruta .html del panel también falla cerrada en producción');
+assert(prodAdminHtml.status === 200, 'La ruta .html del panel también muestra el formulario de acceso');
 const prodAdminApi = await worker.fetch(new Request('https://restaurantecalaveritas.abundia.io/api/admin/catalog'), prodEnv);
-assert(prodAdminApi.status === 403, 'La API administrativa falla cerrada en producción sin Access');
+assert(prodAdminApi.status === 401, 'La API administrativa rechaza solicitudes sin sesión');
 const prodPublicApi = await worker.fetch(new Request('https://restaurantecalaveritas.abundia.io/api/catalog'), prodEnv);
 assert(prodPublicApi.status === 200, 'La API pública de la carta permanece disponible en producción');
+
+
+const loginOrigin = 'https://restaurantecalaveritas.abundia.io';
+const noSession = await worker.fetch(new Request(loginOrigin + '/api/admin/session'), prodEnv);
+assert((await noSession.json()).authenticated === false, 'La sesión administrativa inicia como no autenticada');
+const wrongLogin = await worker.fetch(new Request(loginOrigin + '/api/admin/login', {
+  method: 'POST', headers: { origin: loginOrigin, 'content-type': 'application/json' },
+  body: JSON.stringify({ password: 'incorrecta' })
+}), prodEnv);
+assert(wrongLogin.status === 401, 'El login rechaza una contraseña incorrecta');
+const login = await worker.fetch(new Request(loginOrigin + '/api/admin/login', {
+  method: 'POST', headers: { origin: loginOrigin, 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.10' },
+  body: JSON.stringify({ password: prodEnv.ADMIN_PASSWORD })
+}), prodEnv);
+assert(login.status === 200 && login.headers.get('set-cookie')?.includes('HttpOnly') && login.headers.get('set-cookie')?.includes('SameSite=Strict'), 'El login emite una cookie de sesión segura');
+const sessionCookie = login.headers.get('set-cookie').split(';')[0];
+const validSession = await worker.fetch(new Request(loginOrigin + '/api/admin/session', { headers: { cookie: sessionCookie } }), prodEnv);
+assert((await validSession.json()).authenticated === true, 'La cookie firmada autentica la sesión');
+const adminApiWithSession = await worker.fetch(new Request(loginOrigin + '/api/admin/catalog', { headers: { cookie: sessionCookie } }), prodEnv);
+assert(adminApiWithSession.status === 200, 'La sesión válida permite consultar el catálogo administrativo');
+const logout = await worker.fetch(new Request(loginOrigin + '/api/admin/logout', {
+  method: 'POST', headers: { origin: loginOrigin, cookie: sessionCookie }
+}), prodEnv);
+assert(logout.status === 200 && logout.headers.get('set-cookie')?.includes('Max-Age=0'), 'Cerrar sesión invalida la cookie en el navegador');
+const blockedIp = '192.0.2.11';
+for (let i = 0; i < 5; i++) {
+  await worker.fetch(new Request(loginOrigin + '/api/admin/login', {
+    method: 'POST', headers: { origin: loginOrigin, 'content-type': 'application/json', 'cf-connecting-ip': blockedIp },
+    body: JSON.stringify({ password: 'incorrecta' })
+  }), prodEnv);
+}
+const rateLimited = await worker.fetch(new Request(loginOrigin + '/api/admin/login', {
+  method: 'POST', headers: { origin: loginOrigin, 'content-type': 'application/json', 'cf-connecting-ip': blockedIp },
+  body: JSON.stringify({ password: prodEnv.ADMIN_PASSWORD })
+}), prodEnv);
+assert(rateLimited.status === 429, 'El login limita a cinco intentos por IP en 15 minutos');
 
 const noContentType = await worker.fetch(new Request('http://localhost/api/admin/catalog', {
   method: 'PUT', headers: { origin: 'http://localhost', 'if-match': String(current.revision) }, body: JSON.stringify(current.catalog)

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "calaveritas-restaurante",
+  "name": "restaurantecalaveritas",
   "main": "src/index.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": false,
@@ -39,9 +39,6 @@
     }
   ],
   "vars": {
-    "ENVIRONMENT": "production",
-    "ACCESS_TEAM_DOMAIN": "REEMPLAZAR_CON_TU_EQUIPO_CLOUDFLARE",
-    "ACCESS_AUD": "REEMPLAZAR_CON_AUD_TAG_DE_ACCESS",
-    "ADMIN_EMAILS": "REEMPLAZAR_CON_EL_CORREO_AUTORIZADO"
+    "ENVIRONMENT": "production"
   }
 }

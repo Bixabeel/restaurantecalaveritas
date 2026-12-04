@@ -19,11 +19,27 @@
       <img src="/assets/img/marca/calavera-96.webp" alt="" width="54" height="70">
       <span><strong>Calaveritas</strong><small>Administración privada de la carta</small></span>
     </a>
-    <a class="btn btn--ghost btn--sm" href="/carta">Ver carta pública</a>
+    <div class="admin-header__actions"><a class="btn btn--ghost btn--sm" href="/carta">Ver carta pública</a><button class="btn btn--ghost btn--sm" id="admin-logout" type="button" hidden>Cerrar sesión</button></div>
   </div>
 </header>
 <main class="admin-main" id="main">
 <div class="wrap">
+  <section class="admin-panel" id="admin-login" aria-labelledby="login-title" hidden>
+    <div class="admin-panel__head">
+      <p class="eyebrow"><b>Acceso restringido</b></p>
+      <h1 id="login-title">Administración <em>privada</em></h1>
+      <p>Ingrese la contraseña administrativa para continuar.</p>
+    </div>
+    <form id="admin-login-form" class="admin-form" autocomplete="on">
+      <div class="admin-field">
+        <label for="admin-password">Contraseña</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+      </div>
+      <button class="btn btn--sol" id="admin-login-submit" type="submit">Iniciar sesión</button>
+      <p class="admin-status" id="admin-login-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <div id="admin-work" hidden>
   <header class="admin-intro">
     <p class="eyebrow"><b>Panel privado · Catálogo central</b></p>
     <h1 class="h2">Administrar <em>la carta</em></h1>
@@ -166,6 +182,7 @@
     </ol>
     <p>El catálogo estático incluido en <code>assets/data/menu-extra.json</code> permanece como respaldo de lectura si la API no responde. Los cambios administrativos siempre requieren que el servidor central esté disponible.</p>
   </section>
+</div>
 </div>
 </main>
 <footer class="admin-footer"><div class="wrap"><span>Calaveritas · Administración privada del catálogo</span><a href="/carta">Regresar a la carta</a></div></footer>
