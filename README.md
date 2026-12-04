@@ -12,7 +12,7 @@ Este proyecto combina páginas HTML estáticas con un Worker de Cloudflare que p
 - Metadatos por página, Open Graph, Twitter Cards, JSON-LD `Restaurant`, `robots.txt` y `sitemap.xml`.
 - Enlaces a Google Maps y Waze.
 - Armador de pedidos en el navegador y envío voluntario por WhatsApp. No hay pasarela de pago ni almacenamiento de pedidos en el backend.
-- Panel privado para editar la carta, protegido por Cloudflare Access.
+- Panel privado para editar la carta, protegido por autenticación propia con contraseña y sesión firmada.
 - Catálogo central en un Durable Object SQLite con revisión y escritura optimista (`If-Match`).
 - Copias inmutables de cada revisión en un bucket privado de R2.
 - Cabeceras HTTP de seguridad y reglas de caché para assets estáticos.
@@ -23,7 +23,7 @@ Este proyecto combina páginas HTML estáticas con un Worker de Cloudflare que p
 - Node.js 20 o 22 LTS.
 - Una cuenta de Cloudflare con el dominio `abundia.io` activo en la cuenta donde se desplegará el Worker.
 - Cloudflare Workers, Durable Objects y R2 habilitados para la cuenta.
-- Cloudflare Access disponible para proteger el panel administrativo.
+- Dos secretos de Worker configurados en Cloudflare: `ADMIN_PASSWORD` y `SESSION_SECRET` (ambos de 32 a 256 bytes; use valores aleatorios largos y distintos).
 
 ## Comprobación local
 
@@ -36,7 +36,7 @@ npm test
 npm run dev
 ```
 
-Abra `http://localhost:8787/`. En modo local, el Worker permite el panel sin Cloudflare Access para facilitar pruebas; **ese bypass solo se activa con `ENVIRONMENT=development` y no debe desplegarse en producción**. La configuración de producción viene en `wrangler.jsonc`.
+Abra `http://localhost:8787/`. En modo local, el Worker permite el panel sin iniciar sesión para facilitar pruebas; **ese bypass solo se activa con `ENVIRONMENT=development` y no debe desplegarse en producción**. En producción, el panel exige una cookie `HttpOnly`, `Secure` y `SameSite=Strict`, firmada con HMAC-SHA-256. El login limita los intentos por IP. La configuración de producción viene en `wrangler.jsonc`.
 
 `npm run check` verifica HTML, canonicals, metadatos, JSON-LD, sitemap, Waze, catálogo, rutas y sintaxis JS. `npm test` ejecuta las pruebas del Worker con dobles locales para Durable Objects y R2. Estas pruebas no equivalen a una prueba en la cuenta real de Cloudflare.
 
@@ -45,8 +45,8 @@ Abra `http://localhost:8787/`. En modo local, el Worker permite el panel sin Clo
 Seguir obligatoriamente `docs/DESPLIEGUE_CLOUDFLARE.md`. No ejecutar `npm run deploy` antes de:
 
 1. Crear el bucket R2 `calaveritas-catalog-archive`.
-2. Crear y probar una aplicación Cloudflare Access que proteja **tanto** `/admin-menu*` como `/api/admin/*`.
-3. Sustituir los tres valores de configuración provisionales en `wrangler.jsonc`.
+2. Crear los secretos `ADMIN_PASSWORD` y `SESSION_SECRET` en el Worker desde Cloudflare Dashboard → Workers y Pages → `restaurantecalaveritas` → Settings → Variables and Secrets. No introducirlos en `wrangler.jsonc`, GitHub ni el chat.
+3. Confirmar que el Worker mantiene el nombre `restaurantecalaveritas` y que los secretos están guardados antes del despliegue.
 4. Confirmar cómo se hará el corte desde el alojamiento actual para evitar una colisión con Pages, un Worker anterior o el DNS.
 5. Verificar precios, horario, dirección, métodos de pago y canales oficiales con la dueña.
 
@@ -64,7 +64,7 @@ Seguir obligatoriamente `docs/DESPLIEGUE_CLOUDFLARE.md`. No ejecutar `npm run de
 ## Documentación
 
 - `docs/AUDITORIA_TECNICA.md`: hallazgos, severidad, solución y validaciones.
-- `docs/DESPLIEGUE_CLOUDFLARE.md`: configuración de Workers, R2, Durable Objects, Access y corte de dominio.
+- `docs/DESPLIEGUE_CLOUDFLARE.md`: configuración de Workers, R2, Durable Objects, autenticación administrativa y corte de dominio.
 - `docs/OPERACION_CATALOGO.md`: uso del panel, revisión, importación, exportación y recuperación.
 - `docs/PRELANZAMIENTO.md`: comprobaciones que debe aprobar el restaurante antes de abrir pedidos.
 
