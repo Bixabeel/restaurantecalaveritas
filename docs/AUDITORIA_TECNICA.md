@@ -1,5 +1,8 @@
 # Auditoría técnica y registro de cambios — Calaveritas
 
+> **Actualización de autenticación — 3 de diciembre de 2026:** las referencias a Cloudflare Access que aparecen en el cuerpo de esta auditoría describen la arquitectura de la revisión original. Esa dependencia fue retirada posteriormente. La implementación vigente usa un único acceso propio del Worker, secretos `ADMIN_PASSWORD` y `SESSION_SECRET`, sesiones HMAC-SHA-256 en cookie `HttpOnly`/`Secure`/`SameSite=Strict`, expiración de ocho horas y límite de cinco intentos por IP cada 15 minutos. No requiere Cloudflare Access ni Zero Trust. Consulte `docs/DESPLIEGUE_CLOUDFLARE.md` para configurar los secretos.
+
+
 **Fecha:** 3 de diciembre de 2026  
 **Proyecto:** `CalaveritasNew.zip`  
 **Destino:** `restaurantecalaveritas.abundia.io`  
