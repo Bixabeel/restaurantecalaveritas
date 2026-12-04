@@ -254,6 +254,7 @@ async function createAdminSession(env) {
   return payload + '.' + bytesToB64url(signature);
 }
 async function verifyAdminSession(request, env) {
+  if (env.ENVIRONMENT === 'development') return { email: 'local-development@localhost', development: true };
   const password = String(env.ADMIN_PASSWORD || ''), secret = String(env.SESSION_SECRET || '');
   const passwordBytes = new TextEncoder().encode(password).length, secretBytes = new TextEncoder().encode(secret).length;
   if (passwordBytes < 32 || passwordBytes > 256 || secretBytes < 32 || secretBytes > 256) return { error: 'La autenticación administrativa aún no está configurada en Cloudflare' };
