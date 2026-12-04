@@ -228,47 +228,100 @@ async function accessJwks(team) {
   finally { if (jwksPending === pending) { jwksPending = null; jwksPendingTeam = ''; } }
 }
 
-async function verifyAccess(request, env) {
-  if (env.ENVIRONMENT === 'development') {
-    return { email: 'local-development@localhost', development: true };
-  }
-  const team = String(env.ACCESS_TEAM_DOMAIN || '').trim().replace(/\.cloudflareaccess\.com$/i, '');
-  const audience = String(env.ACCESS_AUD || '').trim();
-  const allowedEmails = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  if (!/^[a-z0-9-]{2,63}$/i.test(team) || !audience || !allowedEmails.length || /REEMPLAZAR|CHANGE_ME/i.test(team + audience + allowedEmails.join(','))) {
-    return { error: 'Cloudflare Access no está configurado: revise ACCESS_TEAM_DOMAIN, ACCESS_AUD y ADMIN_EMAILS' };
-  }
-  const token = request.headers.get('cf-access-jwt-assertion');
-  if (!token) return { error: 'Se requiere autenticación de Cloudflare Access' };
-  const parts = token.split('.');
-  if (parts.length !== 3) return { error: 'Token de acceso inválido' };
+function bytesToB64url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+function constantTimeEqualString(left, right) {
+  const a = new TextEncoder().encode(String(left)), b = new TextEncoder().encode(String(right));
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+  return diff === 0;
+}
+function adminCookieValue(request) {
+  const entry = (request.headers.get('cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith('calaveritas_admin='));
+  return entry ? entry.slice('calaveritas_admin='.length) : '';
+}
+async function sessionSigningKey(secret) {
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+async function createAdminSession(env) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = bytesToB64url(new TextEncoder().encode(JSON.stringify({ iat: now, exp: now + 28800 })));
+  const key = await sessionSigningKey(env.SESSION_SECRET);
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)));
+  return payload + '.' + bytesToB64url(signature);
+}
+async function verifyAdminSession(request, env) {
+  const password = String(env.ADMIN_PASSWORD || ''), secret = String(env.SESSION_SECRET || '');
+  const passwordBytes = new TextEncoder().encode(password).length, secretBytes = new TextEncoder().encode(secret).length;
+  if (passwordBytes < 32 || passwordBytes > 256 || secretBytes < 32 || secretBytes > 256) return { error: 'La autenticación administrativa aún no está configurada en Cloudflare' };
+  const parts = adminCookieValue(request).split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return { error: 'Se requiere iniciar sesión' };
   try {
-    const header = decodeJwtPart(parts[0]);
-    const claims = decodeJwtPart(parts[1]);
-    if (header.alg !== 'RS256' || !header.kid) return { error: 'Algoritmo o clave de acceso no permitidos' };
-    const expectedIssuer = `https://${team}.cloudflareaccess.com`;
+    const key = await sessionSigningKey(secret);
+    if (!await crypto.subtle.verify('HMAC', key, b64urlToBytes(parts[1]), new TextEncoder().encode(parts[0]))) return { error: 'La sesión no es válida' };
+    const claims = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
     const now = Math.floor(Date.now() / 1000);
-    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (claims.iss !== expectedIssuer || !aud.includes(audience) || !Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now || (claims.nbf !== undefined && (!Number.isFinite(Number(claims.nbf)) || Number(claims.nbf) > now + 30))) {
-      return { error: 'La sesión de Cloudflare Access no es válida o ha expirado' };
-    }
-    const keys = await accessJwks(team);
-    const jwk = keys.find(k => k.kid === header.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') && (!k.use || k.use === 'sig'));
-    if (!jwk) return { error: 'La clave de firma de Access ya no es válida; vuelva a iniciar sesión' };
-    const publicKey = await crypto.subtle.importKey(
-      'jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']
-    );
-    const signingInput = new TextEncoder().encode(parts[0] + '.' + parts[1]);
-    const signature = b64urlToBytes(parts[2]);
-    const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, signature, signingInput);
-    if (!valid) return { error: 'La firma del token de Cloudflare Access no es válida' };
-    const email = typeof claims.email === 'string' ? claims.email.toLowerCase() : '';
-    if (!email || !allowedEmails.includes(email)) return { error: 'Esta cuenta no está autorizada para administrar la carta' };
-    return { email };
-  } catch (error) {
-    console.error('[Calaveritas] Falló la validación de Access:', error && error.message);
-    return { error: 'No fue posible validar la sesión de Cloudflare Access' };
+    if (!Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp) || claims.iat > now + 60 || claims.exp <= now || claims.exp - claims.iat !== 28800) return { error: 'La sesión expiró; vuelva a iniciar sesión' };
+    return { email: 'administrador' };
+  } catch { return { error: 'La sesión no es válida' }; }
+}
+async function authRateKey(request) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip)));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+async function consumeLoginAttempt(request, env, reset = false) {
+  const stub = catalogStub(env);
+  const response = await stub.fetch('https://catalog.internal/auth/attempt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: await authRateKey(request), reset }) });
+  if (!response.ok) throw new Error('No se pudo comprobar el límite de intentos');
+  return response.json();
+}
+async function handleAdminAuth(request, env, pathname) {
+  if (pathname === '/api/admin/session') {
+    if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405, { allow: 'GET' });
+    return json({ authenticated: !(await verifyAdminSession(request, env)).error });
   }
+  if (pathname === '/api/admin/login') {
+    if (request.method !== 'POST') return json({ error: 'Método no permitido' }, 405, { allow: 'POST' });
+    if (!sameOrigin(request, env)) return json({ error: 'Origen no autorizado' }, 403);
+    const expected = String(env.ADMIN_PASSWORD || ''), secret = String(env.SESSION_SECRET || '');
+    const pLen = new TextEncoder().encode(expected).length, sLen = new TextEncoder().encode(secret).length;
+    if (pLen < 32 || pLen > 256 || sLen < 32 || sLen > 256) return json({ error: 'Configure ADMIN_PASSWORD y SESSION_SECRET como secretos del Worker.' }, 503);
+    const declared = Number(request.headers.get('content-length') || 0);
+    if (declared > 2048) return json({ error: 'Solicitud demasiado grande' }, 413);
+    let body;
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > 2048) return json({ error: 'Solicitud demasiado grande' }, 413);
+      body = JSON.parse(raw);
+    } catch { return json({ error: 'Solicitud de acceso inválida' }, 400); }
+    if (!body || typeof body.password !== 'string' || body.password.length > 256) return json({ error: 'Solicitud de acceso inválida' }, 400);
+    let attempt;
+    try { attempt = await consumeLoginAttempt(request, env); }
+    catch (error) {
+      console.error('[Calaveritas] Falló el control de intentos:', error && error.message);
+      return json({ error: 'El acceso no está disponible temporalmente' }, 503);
+    }
+    if (!attempt.allowed) return json({ error: 'Demasiados intentos. Espere 15 minutos antes de volver a intentar.' }, 429, { 'retry-after': '900' });
+    if (!constantTimeEqualString(body.password, expected)) return json({ error: 'Contraseña incorrecta' }, 401);
+    try {
+      await consumeLoginAttempt(request, env, true);
+      const token = await createAdminSession(env);
+      return json({ authenticated: true }, 200, { 'set-cookie': 'calaveritas_admin=' + token + '; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict' });
+    } catch (error) {
+      console.error('[Calaveritas] No se pudo crear la sesión:', error && error.message);
+      return json({ error: 'No fue posible iniciar la sesión' }, 503);
+    }
+  }
+  if (pathname === '/api/admin/logout') {
+    if (request.method !== 'POST') return json({ error: 'Método no permitido' }, 405, { allow: 'POST' });
+    if (!sameOrigin(request, env)) return json({ error: 'Origen no autorizado' }, 403);
+    return json({ authenticated: false }, 200, { 'set-cookie': 'calaveritas_admin=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
+  }
+  return null;
 }
 
 function sameOrigin(request, env) {
@@ -364,6 +417,9 @@ async function archiveRevision(env, record) {
 
 async function handleCatalogApi(request, env) {
   const url = new URL(request.url);
+  const authResponse = await handleAdminAuth(request, env, url.pathname);
+  if (authResponse) return authResponse;
+
   if (url.pathname === '/api/catalog') {
     if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405, { allow: 'GET' });
     try {
@@ -377,8 +433,8 @@ async function handleCatalogApi(request, env) {
 
   if (url.pathname === '/api/admin/catalog') {
     if (!['GET', 'PUT'].includes(request.method)) return json({ error: 'Método no permitido' }, 405, { allow: 'GET, PUT' });
-    const identity = await verifyAccess(request, env);
-    if (identity.error) return json({ error: identity.error }, 403);
+    const identity = await verifyAdminSession(request, env);
+    if (identity.error) return json({ error: identity.error }, 401);
     if (request.method === 'GET') {
       try {
         const record = await loadCatalog(request, env);
@@ -432,6 +488,24 @@ export class CatalogStore {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/auth/attempt' && request.method === 'POST') {
+      let input;
+      try { input = await request.json(); } catch { return json({ error: 'Solicitud inválida' }, 400); }
+      if (!input || typeof input.key !== 'string' || !/^[a-f0-9]{64}$/.test(input.key) || typeof input.reset !== 'boolean') return json({ error: 'Solicitud inválida' }, 400);
+      const storageKey = 'auth:attempt:' + input.key, now = Date.now();
+      const result = await this.ctx.storage.transaction(async txn => {
+        const previous = await txn.get(storageKey);
+        if (input.reset) { await txn.put(storageKey, { count: 0, startedAt: now }); return { allowed: true, remaining: 5 }; }
+        const active = previous && now - previous.startedAt < 900000;
+        const count = active ? previous.count : 0;
+        if (count >= 5) return { allowed: false, remaining: 0 };
+        const next = count + 1;
+        await txn.put(storageKey, { count: next, startedAt: active ? previous.startedAt : now });
+        return { allowed: true, remaining: 5 - next };
+      });
+      return json(result);
+    }
+
     if (url.pathname === '/current' && request.method === 'GET') {
       const record = await this.ctx.storage.get(CATALOG_KEY);
       return record ? json(record) : json({ error: 'El catálogo aún no se inicializó' }, 404);
@@ -487,8 +561,6 @@ export default {
     }
 
     if (url.pathname === '/admin-menu' || url.pathname === '/admin-menu.html' || url.pathname === '/admin-menu/') {
-      const identity = await verifyAccess(request, env);
-      if (identity.error) return plain(identity.error, 403, { 'x-robots-tag': 'noindex, nofollow' });
       if (!['GET', 'HEAD'].includes(request.method)) return plain('Método no permitido', 405, { allow: 'GET, HEAD', 'x-robots-tag': 'noindex, nofollow' });
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
