@@ -463,11 +463,20 @@
     reader.onload = async function () {
       try {
         var parsed = JSON.parse(String(reader.result || ''));
-        if (!parsed || !Array.isArray(parsed.categories) || !Array.isArray(parsed.overrides) || !Array.isArray(parsed.items)) {
+
+        // Admite respaldos normales y snapshots completos de R2.
+        var imported = parsed && parsed.catalog && typeof parsed.catalog === 'object'
+          ? parsed.catalog
+          : parsed;
+
+        if (!imported ||
+            !Array.isArray(imported.categories) ||
+            !Array.isArray(imported.overrides) ||
+            !Array.isArray(imported.items)) {
           throw new Error('El archivo no tiene la estructura de un catálogo Calaveritas');
         }
         if (!window.confirm('Importar reemplazará el catálogo completo del servidor. ¿Desea continuar?')) return;
-        catalog = parsed;
+        catalog = imported;
         markDirty('Respaldo importado al borrador. Validando y sincronizando…');
         renderPicker(); renderList();
         var first = allProducts()[0];
