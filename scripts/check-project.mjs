@@ -146,6 +146,8 @@ if (!worker.includes('MAX_CATALOG_BYTES')) fail('No hay límite de tamaño del c
 ok('Worker: autenticación, control de concurrencia, transacciones y respaldo presentes');
 
 const wrangler = read(path.join(root, 'wrangler.jsonc'));
+if (!wrangler.includes('"name": "restaurantecalaveritas"')) fail('wrangler.jsonc: el nombre debe coincidir con el Worker existente');
+if (wrangler.includes('ACCESS_')) fail('wrangler.jsonc: no debe requerir variables de Cloudflare Access');
 for (const required of ['restaurantecalaveritas.abundia.io/*', 'CatalogStore', 'CATALOG_ARCHIVE', 'html_handling', 'run_worker_first']) {
   if (!wrangler.includes(required)) fail(`wrangler.jsonc: falta ${required}`);
 }
